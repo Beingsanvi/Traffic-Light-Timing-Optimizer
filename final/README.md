@@ -51,9 +51,14 @@ Open **http://localhost:3000/smartflow.html** for the original 3D Traffic Lab. *
 - **Dashboard watchlist:** Bookmark junctions on their cards or in the signal controller, then choose **Watchlist** in the Intersections section. Bookmarks stay in the current browser and do not change signal timings.
 - **Analytics CSV:** Choose a metric, intersection, and time window, then select **Download CSV** above the chart. The export includes the displayed observations and UTC timestamps, with demo and recorded data labeled separately. **Pause updates** keeps the chart and export fixed to the same snapshot.
 
-For frontend development, run `npm run dev:frontend` and open **http://localhost:5173**. The demo works without MongoDB; run `npm run dev` in a separate terminal to enable live API calls through Vite's proxy. `npm run dev` watches the backend; use the Vite URL for frontend hot reloads.
+### Development workflow
 
-API requests are logged in the server terminal with their method, endpoint, response status, and duration, for example: `GET /api/dashboard 200 12.3 ms`. Restart `npm start` after backend changes, or use `npm run dev` for automatic restarts.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev:frontend` | Start Vite at **http://localhost:5173** for frontend hot reloads. The demo works without MongoDB. |
+| `npm run dev` | Watch and restart Express after backend changes. Run alongside Vite to enable live API calls through its proxy. |
+
+API requests are logged in the server terminal with their method, endpoint, response status, and duration, for example: `GET /api/dashboard 200 12.3 ms`. For a production-style local run, use `npm start`, which builds the frontend before starting Express.
 
 Serve the app through Express or Vite rather than opening HTML files directly. Existing accounts from the localStorage prototype must be registered again.
 
