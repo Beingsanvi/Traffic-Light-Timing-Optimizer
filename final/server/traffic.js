@@ -1,7 +1,7 @@
 import { Event, Intersection, TrafficSnapshot } from './models.js';
 
 const directions = ['north', 'south', 'east', 'west'];
-const seeds = [
+const seedIntersectionRows = [
     ['central', '001', 'Central Ave × 5th', 25, 20, 35, 30, 'NS'],
     ['market', '002', 'Market St × 3rd', 40, 35, 55, 45, 'EW'],
     ['park', '003', 'Park Ave × 8th', 20, 25, 30, 25, 'NS'],
@@ -12,11 +12,11 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function calculateMetrics(intersection) {
     // Sum the four directional counts before deriving the network density and flow estimates.
-    const total = directions.reduce((sum, direction) => sum + intersection[direction], 0);
+    const totalDirectionalLoad = directions.reduce((sum, direction) => sum + intersection[direction], 0);
     // Imbalance penalizes the optimization score when one axis carries substantially more traffic.
     const imbalance = Math.abs(intersection.north + intersection.south - intersection.east - intersection.west);
-    intersection.density = Math.round(total / 320 * 100);
-    intersection.vehiclesPerHour = total * 18;
+    intersection.density = Math.round(totalDirectionalLoad / 320 * 100);
+    intersection.vehiclesPerHour = totalDirectionalLoad * 18;
     intersection.waitTime = Math.max(5, Math.round(8 + intersection.density * 0.45));
     intersection.optimizationScore = clamp(Math.round(100 - imbalance * 0.4), 45, 98);
     intersection.recommendedGreenTime = clamp(Math.round(25 + intersection.density * 0.35), 20, 60);
@@ -25,15 +25,16 @@ export function calculateMetrics(intersection) {
 
 export function decision(intersection) {
     // Compare the combined north/south and east/west demand to choose the priority axis.
-    const ns = intersection.north + intersection.south;
-    const ew = intersection.east + intersection.west;
-    const difference = ns + ew ? Math.round(Math.abs(ns - ew) / (ns + ew) * 100) : 0;
+    const northSouthLoad = intersection.north + intersection.south;
+    const eastWestLoad = intersection.east + intersection.west;
+    const totalLoad = northSouthLoad + eastWestLoad;
+    const difference = totalLoad ? Math.round(Math.abs(northSouthLoad - eastWestLoad) / totalLoad * 100) : 0;
     return {
-        priority: ns >= ew ? 'NORTH / SOUTH' : 'EAST / WEST',
-        phase: ns >= ew ? 'NS' : 'EW',
+        priority: northSouthLoad >= eastWestLoad ? 'NORTH / SOUTH' : 'EAST / WEST',
+        phase: northSouthLoad >= eastWestLoad ? 'NS' : 'EW',
         difference,
         recommendedGreenTime: intersection.recommendedGreenTime,
-        estimatedWaitReduction: ns + ew ? clamp(Math.round(difference * 0.8), 5, 35) : 0
+        estimatedWaitReduction: totalLoad ? clamp(Math.round(difference * 0.8), 5, 35) : 0
     };
 }
 
@@ -56,7 +57,7 @@ export async function recordSnapshots(intersections, timestamp = new Date()) {
 }
 
 export async function seedIntersections() {
-    for (const [key, id, name, north, south, east, west, currentPhase] of seeds) {
+    for (const [key, id, name, north, south, east, west, currentPhase] of seedIntersectionRows) {
         const state = calculateMetrics({ key, id, name, north, south, east, west, currentPhase });
         state.baselineScore = state.optimizationScore;
         state.currentGreenTime = state.recommendedGreenTime;
@@ -203,7 +204,7 @@ export async function getAnalytics({ metric, intersection, seconds }) {
         for (const [time, group] of groups) {
             for (const item of group) lastValues.set(item.intersection, item[field]);
             // During first initialization there is no complete network observation yet.
-            if (lastValues.size !== seeds.length) continue;
+            if (lastValues.size !== seedIntersectionRows.length) continue;
             const total = [...lastValues.values()].reduce((sum, value) => sum + value, 0);
             points.push({ time: new Date(time), value: metric === 'vehicles' ? total : total / lastValues.size });
         }
