@@ -125,12 +125,21 @@ export function createApp({ trafficService, production = false, trustProxy = 0 }
     app.use('/api', (req, res) => res.status(404).json({ error: { message: 'API route not found' } }));
 
     // Serve only public directories/pages; the repository root contains credentials.
+    const publicFrontend = path.join(root, 'frontend/public');
+    app.get(['/', '/index.html', '/smartflow-hero.html'], (req, res) => res.sendFile(path.join(publicFrontend, 'smartflow-hero.html')));
+    app.use('/hero-assets', express.static(path.join(publicFrontend, 'hero-assets')));
+    app.use(express.static(path.join(root, 'dist'), { index: false }));
+    app.get(['/smartflow.html', '/login.html', '/signup.html', '/dashboard.html', '/analytics.html'], (req, res, next) => {
+        res.sendFile(path.join(root, 'dist/index.html'), error => {
+            if (error) next(error.code === 'ENOENT' ? undefined : error);
+        });
+    });
+    // Keep legacy static pages available to unbuilt development/embedded instances.
     for (const directory of ['Assets', 'Css', 'Js']) app.use(`/${directory}`, express.static(path.join(root, directory)));
-    for (const page of ['index', 'login', 'signup', 'dashboard', 'analytics']) {
+    for (const page of ['login', 'signup', 'dashboard', 'analytics']) {
         app.get(`/${page}.html`, (req, res) => res.sendFile(path.join(root, `${page}.html`)));
     }
-    app.get('/', (req, res) => res.sendFile(path.join(root, 'index.html')));
-    app.get('/api-docs', (req, res) => res.type('text/plain').sendFile(path.join(root, 'docs/API.md')));
+    app.get('/smartflow.html', (req, res) => res.sendFile(path.join(root, 'index.html')));
     app.use((req, res) => res.status(404).json({ error: { message: 'Page not found' } }));
     app.use((error, req, res, next) => {
         if (error instanceof z.ZodError) {

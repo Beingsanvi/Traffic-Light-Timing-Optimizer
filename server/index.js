@@ -9,10 +9,10 @@ try {
     await initializeDatabase();
     const trafficService = createTrafficService(config);
     const app = createApp({ trafficService, production: config.production, trustProxy: config.trustProxy });
-    const server = app.listen(config.port, error => {
+    const server = app.listen(config.port, config.host, error => {
         if (error) return;
         trafficService.start();
-        console.log(`SmartFlow running at http://localhost:${server.address().port}`);
+        console.log(`SmartFlow running at http://${config.host || 'localhost'}:${server.address().port}`);
     });
     let shuttingDown = false;
     const shutdown = async () => {
