@@ -127,7 +127,7 @@
 
     width: min(470px, 90%);
 
-    padding: 42px;
+    padding: clamp(24px, 6vw, 42px);
 
     border-radius: 22px;
 
@@ -606,12 +606,6 @@
     .auth-logo img {
 
         width: 140px;
-
-    }
-
-    .auth-card {
-
-        padding: 30px 24px;
 
     }
 
