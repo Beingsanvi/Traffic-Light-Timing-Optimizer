@@ -144,8 +144,8 @@ export function createTrafficService({ simulationEnabled = true } = {}) {
                                 }
                                 calculateMetrics(intersection);
                             }
-                            const elapsed = Math.max(1, Math.floor((now - intersection.lastTickAt) / 1000));
-                            intersection.signalCountdown -= elapsed;
+                            const elapsedSeconds = Math.max(1, Math.floor((now - intersection.lastTickAt) / 1000));
+                            intersection.signalCountdown -= elapsedSeconds;
                             if (intersection.signalCountdown <= 0) {
                                 // Green phases transition through yellow before switching to the alternate axis.
                                 if (intersection.signalStage === 'GREEN') {
