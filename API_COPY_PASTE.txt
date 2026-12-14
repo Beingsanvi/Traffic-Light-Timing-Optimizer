@@ -1,0 +1,176 @@
+SMARTFLOW API - COPY AND PASTE GUIDE
+====================================
+
+Base URL: http://localhost:3000/api
+
+BEFORE TESTING
+--------------
+
+1. Make sure MongoDB is running and .env contains the correct MONGO_DB_URL.
+2. In Terminal 1, run:
+
+npm install
+npm start
+
+3. Keep Terminal 1 open. Copy the commands below into Terminal 2.
+
+
+COMPLETE CURL WALKTHROUGH
+-------------------------
+
+# Set reusable values and clear the previous login cookie.
+BASE_URL="http://localhost:3000/api"
+COOKIE_FILE="${TMPDIR:-/tmp}/smartflow-cookies.txt"
+rm -f "$COOKIE_FILE"
+
+# 1. Check API and database health.
+curl -i "$BASE_URL/health"
+
+# 2. Create an account.
+# A repeated request can return 409 because the account already exists.
+curl -i -X POST "$BASE_URL/auth/signup" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"API Operator","email":"api.operator@example.com","password":"api-test-password"}'
+
+# 3. Log in and save the session cookie.
+curl -i -c "$COOKIE_FILE" -X POST "$BASE_URL/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"api.operator@example.com","password":"api-test-password","remember":false}'
+
+# 4. Get the logged-in user.
+curl -i -b "$COOKIE_FILE" "$BASE_URL/auth/me"
+
+# 5. Get dashboard data.
+curl -i -b "$COOKIE_FILE" "$BASE_URL/dashboard"
+
+# 6. Get all intersections.
+curl -i -b "$COOKIE_FILE" "$BASE_URL/intersections"
+
+# 7. Get one intersection.
+curl -i -b "$COOKIE_FILE" "$BASE_URL/intersections/central"
+
+# 8. Update traffic counts.
+curl -i -b "$COOKIE_FILE" -X PATCH "$BASE_URL/intersections/central/traffic" \
+  -H "Content-Type: application/json" \
+  -d '{"north":40,"south":35,"east":20,"west":25}'
+
+# 9. Optimize signal timing.
+curl -i -b "$COOKIE_FILE" -X POST "$BASE_URL/intersections/central/optimize" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+
+# 10. Get traffic-density analytics for all intersections.
+curl -i -b "$COOKIE_FILE" \
+  "$BASE_URL/analytics?metric=density&intersection=all&seconds=300"
+
+# 11. Get wait-time analytics for the central intersection.
+curl -i -b "$COOKIE_FILE" \
+  "$BASE_URL/analytics?metric=wait&intersection=central&seconds=300"
+
+# 12. Get the 20 latest events.
+curl -i -b "$COOKIE_FILE" "$BASE_URL/events?limit=20"
+
+# 13. Get events for the central intersection.
+curl -i -b "$COOKIE_FILE" \
+  "$BASE_URL/events?intersection=central&limit=20"
+
+# 14. Log out and revoke the session.
+curl -i -b "$COOKIE_FILE" -X POST "$BASE_URL/auth/logout" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+
+
+POSTMAN COPY-PASTE REQUESTS
+---------------------------
+
+Keep Postman's cookie jar enabled. Run Signup and Login before protected APIs.
+For POST and PATCH requests, choose Body -> raw -> JSON.
+
+1. HEALTH
+Method: GET
+URL: http://localhost:3000/api/health
+
+2. SIGNUP
+Method: POST
+URL: http://localhost:3000/api/auth/signup
+Body:
+{
+  "name": "API Operator",
+  "email": "api.operator@example.com",
+  "password": "api-test-password"
+}
+
+3. LOGIN
+Method: POST
+URL: http://localhost:3000/api/auth/login
+Body:
+{
+  "email": "api.operator@example.com",
+  "password": "api-test-password",
+  "remember": false
+}
+
+4. CURRENT USER
+Method: GET
+URL: http://localhost:3000/api/auth/me
+
+5. DASHBOARD
+Method: GET
+URL: http://localhost:3000/api/dashboard
+
+6. ALL INTERSECTIONS
+Method: GET
+URL: http://localhost:3000/api/intersections
+
+7. ONE INTERSECTION
+Method: GET
+URL: http://localhost:3000/api/intersections/central
+
+8. UPDATE TRAFFIC
+Method: PATCH
+URL: http://localhost:3000/api/intersections/central/traffic
+Body:
+{
+  "north": 40,
+  "south": 35,
+  "east": 20,
+  "west": 25
+}
+
+9. OPTIMIZE SIGNAL
+Method: POST
+URL: http://localhost:3000/api/intersections/central/optimize
+Body:
+{}
+
+10. ANALYTICS
+Method: GET
+URL: http://localhost:3000/api/analytics?metric=density&intersection=all&seconds=300
+
+11. EVENTS
+Method: GET
+URL: http://localhost:3000/api/events?intersection=central&limit=20
+
+12. LOGOUT
+Method: POST
+URL: http://localhost:3000/api/auth/logout
+Body:
+{}
+
+
+ALLOWED VALUES
+--------------
+
+Intersection: central, market, park, main
+Analytics metric: density, wait, vehicles, score
+Analytics seconds: 1 to 3600
+Traffic counts: integers from 0 to 80
+
+Expected status codes:
+200 = successful request
+201 = account created
+204 = logout successful; response body is empty
+400 = invalid request data
+401 = log in first or session expired
+409 = signup email already exists; continue with Login
+503 = MongoDB is unavailable

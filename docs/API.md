@@ -1,6 +1,6 @@
 # SmartFlow API documentation
 
-Base URL: `http://localhost:3000/api`. The frontend and API are served by the same Express application. Read this document at `/api-docs` while the server is running.
+Base URL: `http://localhost:3000/api`. The frontend and API are served by the same Express application.
 
 **Postman:** Import [the ready-to-use collection](../SmartFlow.postman_collection.json), or use the [copy-paste URLs and request bodies](POSTMAN.md).
 
