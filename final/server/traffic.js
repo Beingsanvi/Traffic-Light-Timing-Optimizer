@@ -106,15 +106,17 @@ export function createTrafficService({ simulationEnabled = true } = {}) {
             const intersection = await find(key);
             const before = { phase: intersection.currentPhase, greenTime: intersection.currentGreenTime, score: intersection.optimizationScore };
             const analysis = decision(intersection);
+            // Size the green phase from the heavier corridor so high demand clears without exceeding 60s.
             const load = Math.max(intersection.north + intersection.south, intersection.east + intersection.west);
             intersection.currentGreenTime = clamp(Math.round(20 + load * 0.25), 20, 60);
             intersection.recommendedGreenTime = intersection.currentGreenTime;
-            // Direction changes pass through the yellow stage of the existing phase.
+            // Direction changes pass through a 3-second yellow stage before switching to the priority phase.
             if (intersection.currentPhase !== analysis.phase || intersection.signalStage === 'YELLOW') {
                 intersection.nextPhase = analysis.phase;
                 intersection.signalStage = 'YELLOW';
                 intersection.signalCountdown = 3;
             } else {
+                // Already serving the priority phase on green: reset its countdown to the new duration.
                 intersection.signalCountdown = intersection.currentGreenTime;
             }
             intersection.lastTickAt = new Date();
@@ -162,6 +164,7 @@ export function createTrafficService({ simulationEnabled = true } = {}) {
                             intersection.lastTickAt = now;
                             await intersection.save();
                         }
+                        // Persist historical metrics on the same 3-tick cadence as simulated traffic updates.
                         if (ticks % 3 === 0) await recordSnapshots(intersections, now);
                     });
                 } catch {
@@ -207,6 +210,7 @@ export async function getAnalytics({ metric, intersection, seconds }) {
             // During first initialization there is no complete network observation yet.
             if (lastValues.size !== seedIntersectionRows.length) continue;
             const total = [...lastValues.values()].reduce((sum, value) => sum + value, 0);
+            // Throughput sums across the network, whereas density, wait, and score are averaged.
             points.push({ time: new Date(time), value: metric === 'vehicles' ? total : total / lastValues.size });
         }
     } else {
@@ -221,6 +225,7 @@ export async function getAnalytics({ metric, intersection, seconds }) {
     const selected = intersection === 'all' ? intersections : intersections.filter(item => item.key === intersection);
     const current = selected.reduce((sum, item) => sum + item[field], 0) / (metric === 'vehicles' && intersection === 'all' ? 1 : selected.length);
     const values = points.map(point => point.value);
+    // Compare the latest observation against the 5th-most-recent reading to classify short-term trend.
     const change = values.length >= 5 ? values.at(-1) - values.at(-5) : 0;
     const threshold = metric === 'vehicles' ? 40 : 2;
     const busiest = intersections.reduce((best, item) => !best || item.density > best.density ? item : best, null);
