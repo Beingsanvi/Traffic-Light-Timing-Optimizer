@@ -1,0 +1,38 @@
+/* Shared reading sizes, including compact layouts. */
+.traffic-shell :is(.heading-kicker,.eyebrow,.brief-kicker,.junction-id,.stat-label,.panel-index,.nav-label,.phase-status,.instrument-stage,.map-coordinate,.map-scale-label,.map-selection>span,.arm-readings span,.arm-readings small,.monitor-stations button span,.chart-times,.chart-labels,.comparison-rank,.connection,.header-clock,.workspace-footer,.micro,.history-readout time,.event-list time,.sidebar-user small,.environment small) {
+    font-size:var(--type-caption); line-height:1.4;
+}
+.traffic-shell :is(.panel-copy p,.network-brief p,.junction-heading p,.stat p,.junction-meta,.direction-share-caption,.direction-share-caption span,.sample-scrubber,.export-block span,.history-readout span,.map-footer,.breadcrumb,.recommendation-left small,.signal-priority p,.insight-note,.event-list strong,.direction-row,.insight-list div,.comparison-row>div:first-child,.cycle-value span,.stat-value span) {
+    font-size:var(--type-label); line-height:1.45;
+}
+.traffic-shell :is(.button,.view-switch button,.monitor-stations button,.junction-filter button,.filter-panel label,.filter-panel select,.nav-item,.recommendation-left strong,.phase-row>span:first-child,.junction strong,.page-heading p) {
+    font-size:var(--type-body); line-height:1.4;
+}
+.traffic-shell :is(.panel-copy h2,.section-heading h2,.network-brief h2) {font-size:var(--type-title);line-height:1.18}
+.traffic-shell .button,.traffic-shell .filter-panel select {min-height:44px}
+.traffic-shell .arm-readings strong {font-size:1.875rem}
+.traffic-shell .map-footer,.traffic-shell .workspace-panel-head {flex-wrap:wrap}
+.traffic-shell .panel-copy {flex:1 1 11rem}
+.traffic-shell .chart {grid-template-columns:minmax(3rem,max-content) minmax(0,1fr)}
+.traffic-shell .direction-row {grid-template-columns:5.75rem 1fr 2rem}
+.monitor .map-node text {font-size:15px;letter-spacing:0}
+.monitor .map-node .atlas-node-id {font-size:16px}
+@media(min-width:621px) and (max-width:1100px) {
+    .traffic-shell {grid-template-columns:5.75rem minmax(0,1fr)}
+    .traffic-shell .nav-item {font-size:var(--type-label)}
+}
+@media(max-width:620px) {
+    .traffic-shell .nav-item {font-size:.875rem}
+    .traffic-shell .topbar {height:auto;min-height:40px;flex-wrap:wrap;padding-block:5px}
+    .traffic-shell .panel-tools {margin-left:0}
+    .traffic-shell .workspace-panel-head {row-gap:10px}
+    .traffic-shell .junction-grid {grid-template-columns:minmax(0,1fr)}
+    .traffic-shell .map-coordinate,.traffic-shell .map-scale-label {font-size:.75rem}
+    .traffic-shell .workspace-footer {flex-wrap:wrap}
+    .monitor .map-node text {font-size:19px}
+}
+@media(max-width:400px) {
+    .traffic-shell .sidebar {display:grid;grid-template-columns:1fr auto;row-gap:4px}
+    .traffic-shell .sidebar nav {grid-column:1/-1;grid-row:2}
+    .traffic-shell .sidebar-bottom {grid-column:2;grid-row:1}
+}
