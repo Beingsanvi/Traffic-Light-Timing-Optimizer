@@ -128,12 +128,20 @@ test('signal clock transitions through yellow and does not simulate traffic when
     await service.stop();
 });
 
-test('public pages and documentation load without exposing server files or credentials', async () => {
+test('public pages load without exposing developer docs, server files, or credentials', async () => {
     await request(app).get('/api/health').expect(200);
-    for (const url of ['/', '/login.html', '/dashboard.html', '/analytics.html', '/Js/api.js', '/api-docs']) {
+    for (const url of ['/', '/index.html', '/smartflow-hero.html']) {
+        await request(app).get(url).expect(200).expect(/SmartFlow — Adaptive Traffic Optimization/).expect(/id="site-statement"/).expect(/id="workspace-tour"/);
+    }
+    await request(app).get('/hero-assets/inter-tight-latin.woff2').expect(200);
+    for (const layout of ['wide', 'portrait']) {
+        await request(app).get(`/hero-assets/traffic-${layout}.webp`).expect(200);
+        await request(app).get(`/hero-assets/traffic-${layout}.mp4`).set('Range', 'bytes=0-63').expect(206).expect('Accept-Ranges', 'bytes');
+    }
+    for (const url of ['/smartflow.html', '/login.html', '/dashboard.html', '/analytics.html', '/Js/api.js']) {
         await request(app).get(url).expect(200);
     }
-    for (const url of ['/.env', '/server/config.js', '/package.json', '/opencode.json', '/.git/config']) {
+    for (const url of ['/api-docs', '/docs/API.md', '/.env', '/server/config.js', '/package.json', '/opencode.json', '/.git/config']) {
         await request(app).get(url).expect(404);
     }
 });
