@@ -17,20 +17,20 @@ Base URL: `http://localhost:3000/api`. The frontend and API are served by the sa
 
 ## Endpoints
 
-| Method | Path | Purpose | Success |
-| --- | --- | --- | --- |
-| GET | `/health` | MongoDB connection readiness (public) | 200 |
-| POST | `/auth/signup` | Create an operator account (public) | 201 |
-| POST | `/auth/login` | Verify credentials and set session cookie (public) | 200 |
-| GET | `/auth/me` | Get current operator | 200 |
-| POST | `/auth/logout` | Revoke current session (idempotent) | 204 |
-| GET | `/dashboard` | Central intersection, network, and 10 latest events | 200 |
-| GET | `/intersections` | All four intersections | 200 |
-| GET | `/intersections/:key` | One intersection | 200 |
-| PATCH | `/intersections/:key/traffic` | Record directional traffic and recalculate metrics | 200 |
-| POST | `/intersections/:key/optimize` | Apply optimized timing; record an audit event | 200 |
-| GET | `/analytics` | Stored history, summary, insights, and performance | 200 |
-| GET | `/events` | Recent activity | 200 |
+| Method | Path | Auth | Purpose | Success |
+| --- | --- | --- | --- | --- |
+| GET | `/health` | Public | Report MongoDB connection readiness | 200 |
+| POST | `/auth/signup` | Public | Register a new operator account | 201 |
+| POST | `/auth/login` | Public | Verify credentials and issue a session cookie | 200 |
+| GET | `/auth/me` | Session | Return the currently authenticated operator | 200 |
+| POST | `/auth/logout` | Public (idempotent) | Revoke the current session and clear the cookie | 204 |
+| GET | `/dashboard` | Session | Return central traffic, all intersections, and 10 latest events | 200 |
+| GET | `/intersections` | Session | List all four intersections ordered by display ID | 200 |
+| GET | `/intersections/:key` | Session | Fetch the current state of one intersection | 200 |
+| PATCH | `/intersections/:key/traffic` | Session | Record directional vehicle counts and recalculate metrics | 200 |
+| POST | `/intersections/:key/optimize` | Session | Apply demand-based signal timing and log an audit event | 200 |
+| GET | `/analytics` | Session | Query historical snapshots, summary stats, insights, and score delta | 200 |
+| GET | `/events` | Session | List recent initialization, traffic update, and optimization events | 200 |
 
 ### Health
 
@@ -78,15 +78,60 @@ Example success response:
 { "user": { "id": "<MongoDB ObjectId>", "name": "Traffic Operator", "email": "operator@example.com" } }
 ```
 
-`remember` is optional. Invalid credentials return 401. Login rotates the current session.
+`remember` is optional (defaults to `false` for a 1-day session; `true` extends expiry to 30 days). Invalid credentials return `401`. Login rotates the current session.
 
-`POST /auth/logout` accepts `{}` and returns an empty `204 No Content` response with no response body.
+`GET /auth/me`
+
+Requires a valid `smartflow_session` cookie. Returns the active operator profile (`200 OK`):
+
+```json
+{ "user": { "id": "<MongoDB ObjectId>", "name": "Traffic Operator", "email": "operator@example.com" } }
+```
+
+`POST /auth/logout` accepts `{}` (or an empty body), revokes the stored session in MongoDB if present, clears the `smartflow_session` cookie, and returns an empty `204 No Content` response with no response body.
 
 ### Intersection state
 
-`GET /intersections` returns `{ "intersections": [...] }`. `GET /intersections/central`, traffic update, and optimization return `{ "intersection": {...} }`.
+`GET /intersections` returns `{ "intersections": [...] }` containing all four intersections sorted by display ID (`001`–`004`). `GET /intersections/:key` (where `:key` is `central`, `market`, `park`, or `main`) returns `{ "intersection": {...} }`.
 
-Example state (calculated from the initial central traffic counts):
+Example `GET /intersections` response (`200 OK`, abbreviated):
+
+```json
+{
+  "intersections": [
+    {
+      "key": "central",
+      "id": "001",
+      "name": "Central Ave × 5th",
+      "north": 25,
+      "south": 20,
+      "east": 35,
+      "west": 30,
+      "density": 34,
+      "vehiclesPerHour": 1980,
+      "waitTime": 23,
+      "optimizationScore": 92,
+      "baselineScore": 92,
+      "currentGreenTime": 37,
+      "recommendedGreenTime": 37,
+      "currentPhase": "NS",
+      "signalStage": "GREEN",
+      "signalCountdown": 37,
+      "nextPhase": "EW",
+      "status": "OPTIMAL",
+      "decision": {
+        "priority": "EAST / WEST",
+        "phase": "EW",
+        "difference": 18,
+        "recommendedGreenTime": 37,
+        "estimatedWaitReduction": 14
+      }
+    }
+  ]
+}
+```
+
+Example `GET /intersections/central` state (calculated from the initial central traffic counts):
 
 ```json
 {
@@ -125,13 +170,15 @@ State also includes `createdAt`, `updatedAt`, and `lastTickAt`. `status` is `HIG
 
 ### Update traffic
 
-`PATCH /intersections/central/traffic`
+`PATCH /intersections/:key/traffic` (for example `PATCH /intersections/central/traffic`)
+
+Request body:
 
 ```json
 { "north": 40, "south": 35, "east": 20, "west": 25 }
 ```
 
-All four fields are required integer counts from 0 to 80. The server recalculates metrics, stores a snapshot, and records a `traffic_updated` event. With simulation enabled, the next simulation tick can change these counts. Set `SIMULATION_ENABLED=false` for manual traffic input; signal cycling and historical recording continue.
+All four fields are required integer counts from 0 to 80; unknown fields are rejected (`400`). The server recalculates metrics, stores a `TrafficSnapshot`, records a `traffic_updated` event, and returns `200 OK` with `{ "intersection": { ... } }` reflecting the updated counts and metrics. With simulation enabled, the next simulation tick can change these counts. Set `SIMULATION_ENABLED=false` for manual traffic input; signal cycling and historical recording continue.
 
 ### Optimize
 
@@ -244,8 +291,16 @@ Types: `initialized`, `traffic_updated`, `optimized`. `actor` and `details` are 
 
 ## Errors
 
+Validation error (`400 Bad Request`):
+
 ```json
 { "error": { "message": "Invalid request", "details": [{ "path": "north", "message": "Too big: expected number to be <=80" }] } }
+```
+
+Authentication or route error (`401 Unauthorized` / `404 Not Found`):
+
+```json
+{ "error": { "message": "Please sign in" } }
 ```
 
 `details` is present for request validation failures. Status codes: 400 invalid input/JSON, 401 missing/expired session or invalid credentials, 403 cross-origin mutation, 404 missing route/intersection, 409 duplicate email, 413 body over 16 KB, 429 authentication rate limit, 500 server/database failure, 503 database unavailable at health check. Invalid intersection key values return 400.
