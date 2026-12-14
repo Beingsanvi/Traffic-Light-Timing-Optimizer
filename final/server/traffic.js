@@ -62,6 +62,7 @@ export async function seedIntersections() {
         state.baselineScore = state.optimizationScore;
         state.currentGreenTime = state.recommendedGreenTime;
         state.signalCountdown = state.currentGreenTime;
+        // Insert-only upserts preserve live traffic and operator changes on later startups.
         const result = await Intersection.updateOne({ key }, { $setOnInsert: state }, { upsert: true });
         if (result.upsertedCount) {
             await Event.create({ type: 'initialized', intersection: key, message: `${name} initialized` });
