@@ -1,0 +1,6 @@
+.env*
+opencode.json
+.git/
+node_modules/
+dist/
+.amplify/

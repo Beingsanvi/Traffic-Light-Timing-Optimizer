@@ -11,11 +11,11 @@ export function readWatchlist(raw) {
 
 const csvField = value => /[",\r\n]/.test(String(value)) ? `"${String(value).replaceAll('"', '""')}"` : value;
 
-export function historyCsv({ metric, intersection, seconds, points }, demo) {
+export function historyCsv({ metric, intersection, seconds, points }, demo, simulated = false) {
     const name = intersection === 'all' ? 'All intersections' : nodes.find(node => node.key === intersection).name;
     const rows = [['timestamp_utc', 'metric', 'unit', 'junction', 'window_seconds', 'source', 'value']];
     for (const point of points) {
-        rows.push([new Date(point.time).toISOString(), metrics[metric].label, metrics[metric].unit.trim(), name, seconds, demo ? 'demo' : 'recorded', point.value]);
+        rows.push([new Date(point.time).toISOString(), metrics[metric].label, metrics[metric].unit.trim(), name, seconds, demo ? 'demo' : simulated ? 'simulated' : 'recorded', point.value]);
     }
     return `${rows.map(row => row.map(csvField).join(',')).join('\r\n')}\r\n`;
 }

@@ -1,0 +1,8 @@
+{
+  "name": "smartflow-traffic-optimizer",
+  "deploy": {
+    "install": "npm ci --include=dev",
+    "build": "SMARTFLOW_AMPLIFY=1 npx --yes @aws-amplifygen3/adapter-nodejs@1.0.0 build --no-trace --entrypoint server/amplify.js --route /api --static-dir dist",
+    "output_directory": ".amplify"
+  }
+}

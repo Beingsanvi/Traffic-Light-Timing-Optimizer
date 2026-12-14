@@ -160,6 +160,8 @@ function Workspace({ route, navigate, analytics, demo, user, onExpired, onLogout
     const [seconds, setSeconds] = useState(preset?.seconds ?? 30);
     const [paused, setPaused] = useState(false);
     const [pausedData, setPausedData] = useState(null);
+    const [historySource, setHistorySource] = useState('simulation');
+    const simulated = demo || (analytics && historySource === 'simulation');
     const [watchlist, setWatchlist] = useState(() => {
         try { return readWatchlist(localStorage.getItem(watchlistKey)); }
         catch { return []; }
@@ -167,8 +169,9 @@ function Workspace({ route, navigate, analytics, demo, user, onExpired, onLogout
     const [watchedOnly, setWatchedOnly] = useState(false);
     const query = new URLSearchParams({ metric, intersection, seconds });
     const endpoint = analytics ? `/analytics?${query}` : '/dashboard';
-    const [liveData, feedError] = useFeed(endpoint, !demo && !!user && (!analytics || !paused), version, onExpired);
-    const data = analytics && paused ? pausedData : !demo ? liveData : analytics ? demoAnalytics(metric, intersection, seconds, tick, started, changes) : { intersections: demoIntersections(tick, changes), events };
+    const [liveData, lastError] = useFeed(endpoint, !simulated && !!user && (!analytics || !paused), version, onExpired);
+    const feedError = !simulated && lastError;
+    const data = analytics && paused ? pausedData : !simulated ? liveData : analytics ? demoAnalytics(metric, intersection, seconds, demo ? tick : Math.floor(clock / 1000), demo ? started : 0, changes) : { intersections: demoIntersections(tick, changes), events };
 
     useEffect(() => {
         try { localStorage.setItem(watchlistKey, JSON.stringify(watchlist)); }
@@ -220,13 +223,13 @@ function Workspace({ route, navigate, analytics, demo, user, onExpired, onLogout
         <a href="#main-content" className="skip-link">Skip to content</a>
         <Sidebar {...{ navigate, analytics, demo, user }} onLogout={logout}/>
         <div className="workspace">
-            <header className="topbar"><div className="breadcrumb"><Route size={16}/><span>Traffic workspace</span><i>/</i><strong>{analytics ? 'Analytics' : 'Overview'}</strong></div><div className="topbar-right"><span className={`connection ${demo || live ? 'online' : ''}`}><i/>{demo ? 'Demo mode' : feedError ? 'Feed offline' : analytics && paused ? 'Updates paused' : live ? 'Feed online' : 'Connecting'}</span><span className="header-clock"><Clock3 size={15}/>{clockText}</span></div></header>
+            <header className="topbar"><div className="breadcrumb"><Route size={16}/><span>Traffic workspace</span><i>/</i><strong>{analytics ? 'Analytics' : 'Overview'}</strong></div><div className="topbar-right"><span className={`connection ${simulated || live ? 'online' : ''}`}><i/>{analytics && paused ? 'Updates paused' : demo ? 'Demo mode' : simulated ? 'Simulation' : feedError ? 'Feed offline' : live ? 'Feed online' : 'Connecting'}</span><span className="header-clock"><Clock3 size={15}/>{clockText}</span></div></header>
             <main id="main-content" className="workspace-main">
                 <div className="page-heading"><div><div className="eyebrow heading-kicker">Urban systems <i>/</i> Traffic atlas</div><h1>Traffic <em>{analytics ? 'analytics.' : 'control.'}</em></h1><p>{analytics ? 'Compare traffic patterns by metric, junction, and time window.' : 'Pick a junction to inspect its approaches and tune the signals.'}</p></div>
                     <Link className="button secondary heading-action" href={analytics ? (demo ? demoOverview : '/dashboard.html') : (demo ? '/analytics.html?demo=1' : '/analytics.html')} navigate={navigate}>{analytics ? <ArrowLeft size={16}/> : <ChartNoAxesColumnIncreasing size={17}/>} {analytics ? 'Back to overview' : 'View analytics'}{!analytics && <ArrowUpRight size={15}/>}</Link>
                 </div>
                 {!demo && feedError && <div role="alert" className="notice error"><CircleAlert size={17}/> Live data unavailable: {feedError}. Retrying automatically.</div>}
-                {analytics ? <Analytics {...{ data, metric, intersection, seconds, setMetric, setIntersection, setSeconds, paused, demo, feedError }} setPaused={value => { setPausedData(value ? data : null); setPaused(value); }}/>
+                {analytics ? <Analytics {...{ data, metric, intersection, seconds, setMetric, setIntersection, setSeconds, paused, demo, feedError, simulated, historySource, setHistorySource }} setPaused={value => { setPausedData(value ? data : null); setPaused(value); }}/>
                     : <Operations {...{ data, selected, pending, live, demo, watchlist, watchedOnly, setWatchedOnly, toggleWatch }} onSelect={setSelected} onOptimize={optimize}/>}
                 <footer className="workspace-footer"><span><AudioLines size={16}/> SmartFlow Traffic Intelligence</span><span>{demo ? 'Demo data · No live changes are made' : 'SmartFlow · Simulated intersection network'}</span></footer>
             </main>

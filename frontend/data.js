@@ -1,3 +1,5 @@
+import { modelJunction } from './traffic-model.js';
+
 export const metrics = {
     density: { label: 'Traffic density', field: 'density', unit: '%', max: 100 },
     vehicles: { label: 'Vehicle flow', field: 'vehiclesPerHour', unit: ' veh/h' },
@@ -30,27 +32,19 @@ export const nodes = [
 ];
 
 export function demoIntersections(tick = 0, changes = {}) {
-    const step = Math.floor(tick / 4);
-    const rush = 8 * Math.sin(step / 1.6) + 5 * Math.sin(step / 3.2);
     return nodes.map(({ key, name, id, counts, baselineScore }, i) => {
-        const [north, south, east, west] = counts.map((count, d) => Math.max(0, Math.min(80, count + Math.round(rush + 3 * Math.sin(step / 4 + d + i)))));
+        const currentGreenTime = changes[key] ?? 30 + i * 3;
+        const { queues, ...observation } = modelJunction(tick, i, counts, currentGreenTime);
+        const [north, south, east, west] = queues;
         const ns = north + south;
         const ew = east + west;
         const total = ns + ew;
         const density = Math.round(total / 320 * 100);
-        const difference = Math.round(Math.abs(ns - ew) / total * 100);
+        const difference = total ? Math.round(Math.abs(ns - ew) / total * 100) : 0;
         const recommendedGreenTime = Math.round(25 + density * 0.35);
-        const currentGreenTime = changes[key] ?? 30 + i * 3;
-        const offset = tick + 6 + i * 14;
-        const cycle = currentGreenTime + 3;
-        const stage = ((offset % cycle) + cycle) % cycle;
         return {
             key, id, name, north, south, east, west, density, baselineScore,
-            currentPhase: Math.floor(offset / cycle) % 2 ? 'NS' : 'EW',
-            signalStage: stage < currentGreenTime ? 'GREEN' : 'YELLOW',
-            signalCountdown: (stage < currentGreenTime ? currentGreenTime : currentGreenTime + 3) - stage,
-            currentGreenTime, recommendedGreenTime, vehiclesPerHour: total * 18,
-            waitTime: Math.round(8 + density * 0.45), optimizationScore: Math.min(98, Math.round(100 - Math.abs(ns - ew) * 0.4)),
+            currentGreenTime, recommendedGreenTime, ...observation,
             status: density >= 80 ? 'HIGH LOAD' : density >= 60 ? 'MONITOR' : 'OPTIMAL',
             decision: { priority: ns >= ew ? 'NORTH / SOUTH' : 'EAST / WEST', difference, estimatedWaitReduction: Math.min(35, Math.max(5, Math.round(difference * 0.8))) }
         };
@@ -66,8 +60,11 @@ export function demoAnalytics(metric, intersection, seconds, tick, started, chan
     const intersections = demoIntersections(tick, changes);
     const items = select(intersections);
     const busiest = [...items].sort((a, b) => b.density - a.density)[0];
-    const points = Array.from({ length: 31 }, (_, i) => {
-        const offset = Math.round(seconds * (i / 30 - 1));
+    const stride = Math.max(1, Math.ceil(seconds / 120));
+    const offsets = [-seconds];
+    for (let sample = (Math.floor((tick - seconds) / stride) + 1) * stride; sample < tick; sample += stride) offsets.push(sample - tick);
+    offsets.push(0);
+    const points = offsets.map(offset => {
         return { time: started + (tick + offset) * 1000, value: value(demoIntersections(tick + offset, changes)) };
     });
     const values = points.map(point => point.value);

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "vite build",
+    "postbuild": "node scripts/amplify-pages.mjs",
     "prestart": "npm run build",
     "start": "node server/index.js",
     "predev": "npm run build",

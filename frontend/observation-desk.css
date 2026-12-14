@@ -1,0 +1,20 @@
+.traffic-shell .history-workbench { display:flex; flex-direction:column; gap:12px }
+.history-workbench .analytics-filters { order:-1 }
+.traffic-shell .history-workbench .analytics-filters { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:12px 22px }
+.history-workbench .analytics-filters > :first-child { grid-column:1/-1 }
+.traffic-shell .history-workbench .filter-panel { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
+.history-workbench .export-block { margin:0; padding:0; border:0; gap:5px }
+@media(min-width:900px){.traffic-shell .history-workbench .filter-panel:has(label:nth-child(4)) { grid-template-columns:repeat(4,minmax(0,1fr)) }}
+.observation-sheet { color:#183a30; background:#edf3df; border:1px solid #b8c8ab; border-radius:5px; padding:clamp(16px,2vw,28px); overflow:hidden }
+.observation-meta,.observation-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+.observation-meta,.observation-label { font:700 11px/1.4 var(--mono,monospace); text-transform:uppercase; letter-spacing:.09em }
+.observation-meta { padding-bottom:12px; border-bottom:1px solid #bcc9af }
+.observation-meta span:last-child { font-weight:500; letter-spacing:.04em }
+.observation-body { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:clamp(18px,3vw,38px) 0 }
+.observation-value { display:block; margin:5px 0; font-size:clamp(28px,4vw,60px); line-height:1.07; letter-spacing:-.055em; font-variant-numeric:tabular-nums }
+.observation-body p { margin:5px 0 0; font-size:14px }
+.observation-mark { flex:none; width:clamp(52px,10vw,112px); color:#487352; background-image:radial-gradient(#b5c6a8 1px,transparent 1px); background-size:8px 8px }
+.observation-foot { border-top:1px solid #bcc9af; padding-top:12px; font-size:13px }
+.observation-foot button { display:inline-flex; gap:6px; align-items:center; border:0; background:#234c39; color:white; padding:8px 12px; border-radius:4px; cursor:pointer; font:inherit }
+@media(max-width:760px){.traffic-shell .history-workbench .analytics-filters { grid-template-columns:minmax(0,1fr) }.history-workbench .export-block { display:flex; justify-content:space-between; align-items:center }}
+@media(max-width:540px){.traffic-shell .history-workbench .filter-panel { grid-template-columns:repeat(2,minmax(0,1fr)) }.history-workbench .filter-panel label:nth-child(2) { grid-column:1/-1; grid-row:2 }.observation-body { gap:8px }.observation-mark { width:46px }}

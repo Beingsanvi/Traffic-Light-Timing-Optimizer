@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!vite.config.js
+!scripts/
+!scripts/**
+!frontend/
+!frontend/**
+!server/
+!server/**
+!Assets/
+!Assets/**

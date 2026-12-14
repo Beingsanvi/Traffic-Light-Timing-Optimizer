@@ -25,6 +25,15 @@ test('demo history respects the time window, metric, and junction filters', () =
     assert.equal(market.insights.busiestIntersection, 'Market St × 3rd');
 });
 
+test('simulated discharge can fall while queues grow, and overlapping windows replay the same samples', () => {
+    const samples = Array.from({ length: 120 }, (_, t) => demoIntersections(t)[1]);
+    assert.ok(samples.some((s,i) => i && s.density > samples[i-1].density && s.vehiclesPerHour < samples[i-1].vehiclesPerHour));
+    assert.ok(samples.every(s => s.vehiclesPerHour <= 4320 && s.signalCountdown > 0));
+    const previous = demoAnalytics('wait','market',30,120,0,{}).points;
+    const next = demoAnalytics('wait','market',30,121,0,{}).points;
+    assert.deepEqual(previous.slice(1),next.slice(0,-1));
+});
+
 test('watchlist restores only distinct, known junction keys', () => {
     assert.deepEqual(readWatchlist('["market","park","market","missing",null,3]'), ['market', 'park']);
     for (const input of [null, '{}', 'not JSON']) assert.deepEqual(readWatchlist(input), []);
