@@ -139,6 +139,23 @@ All four fields are required integer counts from 0 to 80. The server recalculate
 
 Calculates green time as `clamp(round(20 + max(NS load, EW load) × 0.25), 20, 60)` and chooses the direction with greater demand. A direction change passes through a three-second yellow stage. The response is the persisted intersection state; an `optimized` event stores the actor, previous timing, target timing, and estimated reduction. Normal cycles alternate directions to avoid indefinite starvation.
 
+When optimization selects a different direction, the response reflects the transition immediately:
+
+```json
+{
+  "intersection": {
+    "key": "central",
+    "signalStage": "YELLOW",
+    "nextPhase": "EW",
+    "signalCountdown": 3,
+    "currentGreenTime": 36,
+    "recommendedGreenTime": 36
+  }
+}
+```
+
+This is a response excerpt; the endpoint returns the full intersection object described above. If the current phase already matches the selected direction, the signal remains green instead.
+
 ### Dashboard
 
 `GET /dashboard`
