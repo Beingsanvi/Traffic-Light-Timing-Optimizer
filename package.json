@@ -4,26 +4,41 @@
   "private": true,
   "description": "SmartFlow traffic management API and web application",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
+    "build": "vite build",
+    "prestart": "npm run build",
     "start": "node server/index.js",
+    "predev": "npm run build",
     "dev": "node --watch server/index.js",
+    "dev:frontend": "vite",
     "db:init": "node server/init-db.js",
     "test": "node --test",
     "check": "node --check server/index.js && node --check server/app.js && node --check server/models.js && node --check server/traffic.js && node --check Js/api.js && node --check Js/auth.js && node --check Js/traffic.js && node --check Js/dashboard.js && node --check Js/analytics.js"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.0",
+    "@fontsource-variable/manrope": "^5.3.0",
     "bcryptjs": "^3.0.2",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
+    "framer-motion": "^14.14.0",
+    "lucide-react": "^1.85.0",
     "mongoose": "^8.19.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^27.0.1",
     "mongodb-memory-server-core": "^10.3.0",
-    "supertest": "^7.1.4"
+    "supertest": "^7.1.4",
+    "vite": "^8.4.0"
   }
 }
