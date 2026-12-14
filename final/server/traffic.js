@@ -11,7 +11,9 @@ export const metricFields = { density: 'density', wait: 'waitTime', vehicles: 'v
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function calculateMetrics(intersection) {
+    // Sum the four directional counts before deriving the network density and flow estimates.
     const total = directions.reduce((sum, direction) => sum + intersection[direction], 0);
+    // Imbalance penalizes the optimization score when one axis carries substantially more traffic.
     const imbalance = Math.abs(intersection.north + intersection.south - intersection.east - intersection.west);
     intersection.density = Math.round(total / 320 * 100);
     intersection.vehiclesPerHour = total * 18;
@@ -22,6 +24,7 @@ export function calculateMetrics(intersection) {
 }
 
 export function decision(intersection) {
+    // Compare the combined north/south and east/west demand to choose the priority axis.
     const ns = intersection.north + intersection.south;
     const ew = intersection.east + intersection.west;
     const difference = ns + ew ? Math.round(Math.abs(ns - ew) / (ns + ew) * 100) : 0;
@@ -133,6 +136,7 @@ export function createTrafficService({ simulationEnabled = true } = {}) {
                         ticks++;
                         for (const intersection of intersections) {
                             if (simulationEnabled && ticks % 3 === 0) {
+                                // Apply a bounded random adjustment every third tick to represent changing vehicle demand.
                                 for (const direction of directions) {
                                     intersection[direction] = clamp(intersection[direction] + Math.floor(Math.random() * 15) - 7, 0, 80);
                                 }
@@ -141,6 +145,7 @@ export function createTrafficService({ simulationEnabled = true } = {}) {
                             const elapsed = Math.max(1, Math.floor((now - intersection.lastTickAt) / 1000));
                             intersection.signalCountdown -= elapsed;
                             if (intersection.signalCountdown <= 0) {
+                                // Green phases transition through yellow before switching to the alternate axis.
                                 if (intersection.signalStage === 'GREEN') {
                                     intersection.signalStage = 'YELLOW';
                                     intersection.nextPhase = intersection.currentPhase === 'NS' ? 'EW' : 'NS';
