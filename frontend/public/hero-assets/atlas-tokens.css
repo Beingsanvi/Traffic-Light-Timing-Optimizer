@@ -1,0 +1,10 @@
+:root {
+  --atlas-paper: #f7f5eb;
+  --atlas-ink: #172621;
+  --atlas-night: #10201e;
+  --atlas-lime: #d4f59b;
+  --atlas-card: #fffcf3;
+  --atlas-rule: #c0c9ba;
+  --atlas-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --atlas-serif: Georgia, 'Times New Roman', serif;
+}
