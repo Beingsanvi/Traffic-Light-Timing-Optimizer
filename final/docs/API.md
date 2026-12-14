@@ -34,6 +34,10 @@ Base URL: `http://localhost:3000/api`. The frontend and API are served by the sa
 
 ### Health
 
+`GET /health` is a public readiness check for load balancers and monitoring tools.
+
+Success response:
+
 ```json
 { "status": "ok", "database": "connected" }
 ```
@@ -62,11 +66,21 @@ Signup does not log the user in. Duplicate email returns 409. Browser-only proto
 
 `POST /auth/login`
 
+Example request:
+
 ```json
 { "email": "operator@example.com", "password": "example-password", "remember": false }
 ```
 
-`remember` is optional. Invalid credentials return 401. Login rotates the current session. `POST /auth/logout` accepts `{}` and returns an empty 204 response.
+Example success response:
+
+```json
+{ "user": { "id": "<MongoDB ObjectId>", "name": "Traffic Operator", "email": "operator@example.com" } }
+```
+
+`remember` is optional. Invalid credentials return 401. Login rotates the current session.
+
+`POST /auth/logout` accepts `{}` and returns an empty `204 No Content` response with no response body.
 
 ### Intersection state
 
@@ -129,8 +143,25 @@ Calculates green time as `clamp(round(20 + max(NS load, EW load) × 0.25), 20, 6
 
 `GET /dashboard`
 
+Example response:
+
 ```json
-{ "traffic": { "key": "central" }, "intersections": [], "events": [] }
+{
+  "traffic": { "key": "central", "density": 34, "optimizationScore": 92 },
+  "intersections": [
+    { "key": "central", "id": "001", "status": "OPTIMAL" },
+    { "key": "market", "id": "002", "status": "MONITOR" },
+    { "key": "park", "id": "003", "status": "OPTIMAL" },
+    { "key": "main", "id": "004", "status": "MONITOR" }
+  ],
+  "events": [
+    {
+      "type": "traffic_updated",
+      "intersection": "central",
+      "message": "Central Ave × 5th: traffic updated"
+    }
+  ]
+}
 ```
 
 `traffic` and each item of `intersections` have the full state described above. Events use the format below. The dashboard polls every second.
